@@ -398,7 +398,7 @@ local tbOverride = tbStandardOptions.override;
             'Instances',
             'short',
             queries.instancesCount,
-            description='Number of instances exposing Go runtime metrics for the current filters. This gives a quick sense of fleet size for the selected job.',
+            description='Number of targets currently exposing Go runtime metrics for the selected filters. Use it to confirm scope before comparing totals or averages.',
           ),
 
         totalCpuUsage:
@@ -406,7 +406,7 @@ local tbOverride = tbStandardOptions.override;
             'CPU Cores',
             'short',
             queries.totalCpuUsage,
-            description='Total CPU cores consumed across the selected processes. Use this as the top-line runtime CPU usage signal.',
+            description='Total CPU cores consumed by the selected Go processes. Start here for saturation checks: if this climbs unexpectedly, compare it with scheduler latency and then use the per-target CPU panel to see whether one target or the whole fleet is driving the increase.',
           ),
 
         totalGoroutines:
@@ -414,7 +414,7 @@ local tbOverride = tbStandardOptions.override;
             'Goroutines',
             'short',
             queries.totalGoroutines,
-            description='Current goroutine count across all selected targets. This helps spot sudden concurrency growth or leaks.',
+            description='Current goroutine count across all selected targets. Watch for sharp growth, sustained elevation, or leaks.',
           ),
 
         averageRss:
@@ -422,7 +422,7 @@ local tbOverride = tbStandardOptions.override;
             'Memory Used',
             'bytes',
             queries.averageRssBytes,
-            description='Average resident memory used across the selected targets. This reflects memory currently held in RAM by the processes.',
+            description='Average resident memory across the selected targets. Start here for memory-pressure checks: it reflects memory currently resident in RAM and is the fastest way to spot leaks, step changes in working set size, or steady growth that needs a deeper look in Runtime Footprint and Heap Breakdown.',
           ),
 
         goInfoTable:
@@ -434,7 +434,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.goMaxProcs, legend: 'Max Procs' },
               { expr: queries.goMemLimit, legend: 'Go Memory Limit' },
             ],
-            description='Configured Go runtime settings for each target, including Go version, GOMAXPROCS, and GOMEMLIMIT when it is explicitly set.',
+            description='Runtime settings reported by each target, including Go version, GOMAXPROCS, and GOMEMLIMIT when it is set.',
             sortBy={ name: 'Pod', desc: false },
             transformations=[
               tbQueryOptions.transformation.withId('merge'),
@@ -481,7 +481,7 @@ local tbOverride = tbStandardOptions.override;
             'short',
             queries.cpuUsageByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='CPU cores consumed by each pod, container, and instance combination when labels are available. Use it to see which target is driving runtime CPU cost.',
+            description='CPU cores consumed by each pod, container, and instance. Use this after the aggregate CPU stat to see whether elevated usage is concentrated in a few hot targets or spread across the fleet, which is often the quickest clue about whether you are dealing with skew, noisy neighbors, or broad workload growth.',
             stack='normal',
           ),
 
@@ -491,7 +491,7 @@ local tbOverride = tbStandardOptions.override;
             'bytes',
             queries.memoryUsageByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Resident memory usage by pod, container, and instance combination when labels are available. This is the most direct per-target memory view in the dashboard.',
+            description='Resident memory by pod, container, and instance. This is the clearest per-target view of process memory use.',
             stack='normal',
           ),
 
@@ -505,7 +505,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.nextGcTargetTotal, legend: 'Next GC Target' },
               { expr: queries.gomemlimitMax, legend: 'GOMEMLIMIT' },
             ],
-            description='Current runtime memory footprint versus heap target and configured limit. This helps relate actual usage to the next GC goal and any configured memory cap.',
+            description='Runtime memory footprint compared with the next GC target and configured memory limit. This is the key interpretation panel for memory pressure: it shows whether current growth still fits within the runtime\'s expected GC envelope or whether the process is pushing toward its next GC goal or a configured cap such as GOMEMLIMIT.',
           ),
 
         goroutinesByTarget:
@@ -514,7 +514,7 @@ local tbOverride = tbStandardOptions.override;
             'short',
             queries.goroutinesByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Number of goroutines by pod, container, and instance. Use this to identify the specific targets contributing most of the concurrency load.',
+            description='Goroutine count by pod, container, and instance. Use it to find which targets are carrying the most concurrency.',
             stack='normal',
           ),
 
@@ -524,7 +524,7 @@ local tbOverride = tbStandardOptions.override;
             'short',
             queries.runnableGoroutinesByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Goroutines waiting to be scheduled by pod, container, and instance. When present, this helps pinpoint which targets are building scheduler backlog.',
+            description='Runnable goroutines waiting to be scheduled by pod, container, and instance. Growth here points to scheduler backlog on specific targets.',
             stack='normal',
           ),
 
@@ -534,7 +534,7 @@ local tbOverride = tbStandardOptions.override;
             'short',
             queries.threadsByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Operating system threads currently used by each Go process, grouped by pod, container, and instance. This is useful for spotting thread growth caused by blocking work or cgo activity.',
+            description='Operating system threads used by each Go process, grouped by pod, container, and instance. Use it to spot thread growth from blocking work or cgo.',
             stack='normal',
           ),
 
@@ -546,7 +546,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.schedulerLatencyP95, legend: 'P95' },
               { expr: queries.schedulerLatencyP99, legend: 'P99' },
             ],
-            description='How long runnable goroutines wait to be scheduled. Rising P95 or P99 values usually indicate scheduler contention or overloaded targets.',
+            description='How long runnable goroutines wait to be scheduled. This is the main contention signal in the dashboard: rising P95 or P99 usually means scheduler pressure, CPU saturation, or overloaded targets, especially when runnable goroutines and thread counts are increasing at the same time.',
           ),
 
         gcCpuRatioTimeSeries:
@@ -555,7 +555,7 @@ local tbOverride = tbStandardOptions.override;
             'percentunit',
             queries.gcCpuRatio,
             'GC',
-            description='Share of CPU time spent in garbage collection over time. Use it to distinguish short spikes from sustained GC pressure.',
+            description='Share of CPU time spent in garbage collection over time. Start here for GC-pressure checks: it separates brief spikes from sustained GC cost and helps answer whether elevated CPU is coming from application work or from the runtime spending more time reclaiming memory.',
           ),
 
         gcTargetOverview:
@@ -566,7 +566,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.nextGcTargetTotal, legend: 'Total' },
               { expr: queries.nextGcTargetByTarget, legend: '{{ pod }} {{ container }} {{ instance }}' },
             ],
-            description='Heap target for the next GC cycle, both in aggregate and by pod, container, and instance. This is a good way to see how quickly the runtime is raising its next collection goal.',
+            description='Heap target for the next GC cycle in total and by pod, container, and instance. Rising targets show the runtime allowing more live heap before collecting.',
           ),
 
         gcCpuPhase:
@@ -580,7 +580,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.gcScavengeAssistCpuRate, legend: 'Scavenge Assist' },
               { expr: queries.gcScavengeBackgroundCpuRate, legend: 'Scavenge Background' },
             ],
-            description='CPU time spent in each GC and scavenger phase when exposed by the runtime. Some environments will not expose all of these runtime CPU-class metrics.',
+            description='CPU time spent in each GC and scavenger phase when the runtime exposes those metrics. Missing series are normal in some environments.',
             stack='normal',
           ),
 
@@ -592,7 +592,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.gcCyclesAutomatic, legend: 'Automatic' },
               { expr: queries.gcCyclesForced, legend: 'Forced' },
             ],
-            description='Garbage collection cycle frequency. This shows whether collection pressure comes from many small cycles or occasional forced work.',
+            description='Garbage collection cycle frequency, split between automatic and forced runs. Use it to see whether pressure comes from steady churn or forced work.',
             stack='normal',
           ),
 
@@ -602,7 +602,7 @@ local tbOverride = tbStandardOptions.override;
             's',
             queries.gcDurationByQuantile,
             'p{{ quantile }}',
-            description='Summary quantiles reported by the Go runtime for GC duration. This complements pause histograms with the runtime-provided summary view.',
+            description='GC duration quantiles reported by the Go runtime. This complements pause histograms with the runtime\'s own summary view.',
           ),
 
         gcPauseLatency:
@@ -613,7 +613,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.gcPauseLatencyP95, legend: 'P95' },
               { expr: queries.gcPauseLatencyP99, legend: 'P99' },
             ],
-            description='Stop-the-world pause latency percentiles. These are often the most user-visible GC latency signals for request-driven services.',
+            description='Stop-the-world pause latency percentiles. This is usually the most user-visible GC panel for request-driven services: sustained increases here often correlate with tail-latency regressions even when total GC CPU looks acceptable, so it is a good place to confirm whether GC is affecting service behavior.',
           ),
 
         heapBreakdown:
@@ -630,7 +630,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.metadataOtherBytesMax, legend: 'Metadata Other' },
               { expr: queries.otherBytesMax, legend: 'Other' },
             ],
-            description='Heap and runtime memory classes across the selected targets. Use this to understand where the runtime is holding memory, not just how much.',
+            description='Heap and runtime memory classes across the selected targets. Use it to see where memory is held, not just the total amount.',
             stack='normal',
           ),
 
@@ -644,7 +644,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.scanStackBytesMax, legend: 'Stack Scan' },
               { expr: queries.scanTotalBytesMax, legend: 'Total Scan' },
             ],
-            description='Bytes the garbage collector must scan across heap, globals, and stacks. This is a good proxy for total GC scan pressure.',
+            description='Bytes the garbage collector must scan across heap, globals, and stacks. This is a strong proxy for overall GC scan pressure.',
           ),
 
         heapObjectsRate:
@@ -656,7 +656,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.heapTinyAllocsObjectsMax, legend: 'Tiny Allocs' },
               { expr: queries.heapFreesObjectsMax, legend: 'Frees Objects' },
             ],
-            description='Object allocation and free rate. Large gaps between allocs and frees can indicate growing live heap or churn-heavy workloads.',
+            description='Object allocation and free rate. Large gaps between allocs and frees can point to live-heap growth or churn-heavy workloads.',
             stack='normal',
           ),
 
@@ -668,7 +668,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.heapAllocsBytesMax, legend: 'Allocs Bytes' },
               { expr: queries.heapFreesBytesMax, legend: 'Frees Bytes' },
             ],
-            description='Byte allocation and free throughput. This highlights how much heap traffic the runtime is processing over time.',
+            description='Byte allocation and free throughput. Use it to measure how much heap traffic the runtime is processing over time.',
             stack='normal',
           ),
 
@@ -680,7 +680,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.heapAllocsBySizeBytesP95, legend: 'P95' },
               { expr: queries.heapAllocsBySizeBytesP99, legend: 'P99' },
             ],
-            description='Allocation size percentiles. Larger allocation sizes can change GC behavior even when allocation counts look stable.',
+            description='Allocation size percentiles. Larger allocations can change GC behavior even when allocation counts stay flat.',
           ),
 
         openFdsByTarget:
@@ -689,7 +689,7 @@ local tbOverride = tbStandardOptions.override;
             'short',
             queries.openFdsByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Open file descriptors by pod, container, and instance. Use this alongside FD ratio to see both absolute descriptor counts and limit pressure.',
+            description='Open file descriptors by pod, container, and instance. Pair it with FD ratio to compare absolute usage with limit pressure.',
             stack='normal',
           ),
 
@@ -699,7 +699,7 @@ local tbOverride = tbStandardOptions.override;
             'percentunit',
             queries.fdUsageRatioByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Open file descriptors divided by the configured maximum, grouped by pod, container, and instance. This is the better alert-style view for descriptor exhaustion risk.',
+            description='Open file descriptors divided by the configured maximum, grouped by pod, container, and instance. Start here for exhaustion checks: it normalizes raw descriptor usage against each target\'s limit, makes unlike targets comparable, and shows who is actually closest to running out.',
           ),
 
         mutexWaitSecondsByTarget:
@@ -708,7 +708,7 @@ local tbOverride = tbStandardOptions.override;
             's',
             queries.mutexWaitSecondsByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Time spent waiting on mutexes by pod, container, and instance. Rising values can indicate lock contention or blocked internal coordination.',
+            description='Time spent waiting on mutexes by pod, container, and instance. Rising values can indicate lock contention or blocked coordination.',
             stack='normal',
           ),
 
@@ -718,7 +718,7 @@ local tbOverride = tbStandardOptions.override;
             'short',
             queries.cgoCallsRate,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Rate of cgo callbacks into Go by pod, container, and instance. This can help explain thread growth, scheduler behavior, or CPU patterns caused by native code boundaries.',
+            description='Rate of cgo callbacks into Go by pod, container, and instance. Use it to explain thread growth, scheduler shifts, or CPU patterns tied to native code.',
           ),
       };
 
@@ -823,7 +823,7 @@ local tbOverride = tbStandardOptions.override;
 
       mixinUtils.dashboards.bypassDashboardValidation +
       dashboard.new('Go / Overview') +
-      dashboard.withDescription('Go runtime health dashboard for CPU, memory, garbage collection, scheduling, and file descriptor pressure. %s' % mixinUtils.dashboards.dashboardDescriptionLink('go-mixin', 'https://github.com/adinhodovic/go-mixin')) +
+      dashboard.withDescription('Go runtime health dashboard covering CPU, memory, garbage collection, scheduling, contention, and file descriptor pressure. %s' % mixinUtils.dashboards.dashboardDescriptionLink('go-mixin', 'https://github.com/adinhodovic/go-mixin')) +
       dashboard.withUid($._config.dashboardIds[dashboardName]) +
       dashboard.withTags($._config.tags) +
       dashboard.withTimezone('utc') +
