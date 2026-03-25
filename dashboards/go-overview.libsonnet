@@ -505,7 +505,7 @@ local tbOverride = tbStandardOptions.override;
               { expr: queries.nextGcTargetTotal, legend: 'Next GC Target' },
               { expr: queries.gomemlimitMax, legend: 'GOMEMLIMIT' },
             ],
-            description='Runtime memory footprint compared with the next GC target and configured memory limit. This is the key interpretation panel for memory pressure: it shows whether current growth still fits within the runtime\'s expected GC envelope or whether the process is pushing toward its next GC goal or a configured cap such as GOMEMLIMIT.',
+            description="Runtime memory footprint compared with the next GC target and configured memory limit. This is the key interpretation panel for memory pressure: it shows whether current growth still fits within the runtime's expected GC envelope or whether the process is pushing toward its next GC goal or a configured cap such as GOMEMLIMIT.",
           ),
 
         goroutinesByTarget:
@@ -602,7 +602,7 @@ local tbOverride = tbStandardOptions.override;
             's',
             queries.gcDurationByQuantile,
             'p{{ quantile }}',
-            description='GC duration quantiles reported by the Go runtime. This complements pause histograms with the runtime\'s own summary view.',
+            description="GC duration quantiles reported by the Go runtime. This complements pause histograms with the runtime's own summary view.",
           ),
 
         gcPauseLatency:
@@ -699,7 +699,7 @@ local tbOverride = tbStandardOptions.override;
             'percentunit',
             queries.fdUsageRatioByTarget,
             '{{ pod }} {{ container }} {{ instance }}',
-            description='Open file descriptors divided by the configured maximum, grouped by pod, container, and instance. Start here for exhaustion checks: it normalizes raw descriptor usage against each target\'s limit, makes unlike targets comparable, and shows who is actually closest to running out.',
+            description="Open file descriptors divided by the configured maximum, grouped by pod, container, and instance. Start here for exhaustion checks: it normalizes raw descriptor usage against each target's limit, makes unlike targets comparable, and shows who is actually closest to running out.",
           ),
 
         mutexWaitSecondsByTarget:
