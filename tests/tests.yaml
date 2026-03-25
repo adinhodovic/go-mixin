@@ -1,0 +1,72 @@
+# yamllint disable rule:line-length
+---
+rule_files:
+  - ../prometheus_alerts.yaml
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'go_cpu_classes_gc_total_cpu_seconds_total{job="kubelet", namespace="default", pod="go-app-0"}'
+        values: "0+18x20"
+      - series: 'go_cpu_classes_total_cpu_seconds_total{job="kubelet", namespace="default", pod="go-app-0"}'
+        values: "0+40x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GoHighGcCpu
+        exp_alerts:
+          - exp_labels:
+              namespace: default
+              job: kubelet
+              pod: go-app-0
+              alert_target: kubelet
+              severity: warning
+            exp_annotations:
+              summary: 'Go runtime is spending too much CPU time in GC.'
+              description: 'GC CPU usage is above 25% for pod go-app-0 in default for the past 15m.'
+              dashboard_url: 'https://grafana.com/d/go-overview-skj2/go-overview?var-namespace=default&var-job=kubelet&var-pod=go-app-0'
+
+  - interval: 1m
+    input_series:
+      - series: 'go_sched_latencies_seconds_bucket{job="kubelet", namespace="default", pod="go-app-0", le="0.005"}'
+        values: "0+0x20"
+      - series: 'go_sched_latencies_seconds_bucket{job="kubelet", namespace="default", pod="go-app-0", le="0.01"}'
+        values: "0+0x20"
+      - series: 'go_sched_latencies_seconds_bucket{job="kubelet", namespace="default", pod="go-app-0", le="0.025"}'
+        values: "0+20x20"
+      - series: 'go_sched_latencies_seconds_bucket{job="kubelet", namespace="default", pod="go-app-0", le="+Inf"}'
+        values: "0+20x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GoHighSchedulerLatency
+        exp_alerts:
+          - exp_labels:
+              namespace: default
+              job: kubelet
+              pod: go-app-0
+              alert_target: kubelet
+              severity: warning
+            exp_annotations:
+              summary: 'Go scheduler latency is high.'
+              description: 'Go scheduler P99 latency is above 0.01 seconds for pod go-app-0 in default for the past 15m.'
+              dashboard_url: 'https://grafana.com/d/go-overview-skj2/go-overview?var-namespace=default&var-job=kubelet&var-pod=go-app-0'
+
+  - interval: 1m
+    input_series:
+      - series: 'process_open_fds{job="kubelet", namespace="default", pod="go-app-0"}'
+        values: "0+900x20"
+      - series: 'process_max_fds{job="kubelet", namespace="default", pod="go-app-0"}'
+        values: "1000+0x20"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: GoHighFdUsage
+        exp_alerts:
+          - exp_labels:
+              namespace: default
+              job: kubelet
+              pod: go-app-0
+              alert_target: kubelet
+              severity: warning
+            exp_annotations:
+              summary: 'Go process is using too many file descriptors.'
+              description: 'Open file descriptors are above 80% for pod go-app-0 in default for the past 15m.'
+              dashboard_url: 'https://grafana.com/d/go-overview-skj2/go-overview?var-namespace=default&var-job=kubelet&var-pod=go-app-0'
